@@ -1,4 +1,4 @@
-import { DEFAULT_GAP, FLIGHTS, INITIAL_SHIFT_IDS, MINIMUM_REST_HOURS, QUOTAS, SHIFTS, SURVEYS_PER_SHIFT } from './data.mjs';
+import { DEFAULT_GAP, FLIGHTS, INITIAL_SHIFT_IDS, MINIMUM_REST_HOURS, QUOTAS, SHIFTS, SURVEYS_PER_SHIFT } from './data.mjs?v=2';
 
 const shiftById = new Map(SHIFTS.map(shift => [shift.id, shift]));
 const flightById = new Map(FLIGHTS.map(flight => [flight.id, flight]));

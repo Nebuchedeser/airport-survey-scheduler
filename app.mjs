@@ -1,5 +1,5 @@
-import { DEFAULT_GAP, INITIAL_SHIFT_IDS, MINIMUM_REST_HOURS, SHIFTS, SURVEYS_PER_SHIFT } from './data.mjs';
-import { buildPlan, clock, eligibleCount, replaceShift, scheduleCsv } from './scheduler.mjs';
+import { DEFAULT_GAP, INITIAL_SHIFT_IDS, MINIMUM_REST_HOURS, SHIFTS, SURVEYS_PER_SHIFT } from './data.mjs?v=2';
+import { buildPlan, clock, eligibleCount, replaceShift, scheduleCsv } from './scheduler.mjs?v=2';
 
 const days = document.querySelector('#schedule-days');
 const detail = document.querySelector('#shift-detail');
