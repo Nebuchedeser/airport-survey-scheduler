@@ -17,6 +17,16 @@ function hasEnoughRest(shifts) {
 }
 
 const inWindow = (flight, shift) => flight.departure >= shift.start && flight.departure < shift.end;
+const isAvailable = shift => shift.scenario !== 'blocked';
+
+function validGateSequence(flights) {
+  const satellite = flights.map(flight => flight.gateArea === 'Satellite');
+  return satellite.every((isSatellite, index) => {
+    const previous = satellite[index - 1];
+    const next = satellite[index + 1];
+    return isSatellite ? previous || next : !(previous && next);
+  });
+}
 
 function departuresFor(shift) {
   return FLIGHTS.filter(flight => flight.shiftId === shift.id && inWindow(flight, shift))
@@ -35,6 +45,7 @@ export function validatePlan(assignments, minimumGap) {
     coverage: assignments.length === INITIAL_SHIFT_IDS.length &&
       new Set(shifts.map(shift => shift.date)).size === shifts.length &&
       assignments.every(assignment => assignment.flights.length === SURVEYS_PER_SHIFT),
+    calendar: shifts.every(isAvailable),
     eligibility: new Set(flights.map(flight => flight.id)).size === flights.length &&
       assignments.every(({ shift, flights: selected }) => selected.every(flight =>
         flightById.get(flight.id) === flight && flight.eligible && flight.shiftId === shift.id && inWindow(flight, shift)
@@ -43,6 +54,7 @@ export function validatePlan(assignments, minimumGap) {
       (flight, index) => index === 0 || flight.departure - selected[index - 1].departure >= minimumGap
     )),
     rest: hasEnoughRest(shifts),
+    satellite: assignments.every(({ flights: selected }) => validGateSequence(selected)),
     quotas: QUOTAS.map((quota, index) => ({ ...quota, actual: actual[index] })),
     quotaTargets: sameOrder(actual, target),
   };
@@ -56,6 +68,7 @@ function candidateSelections(shift, minimumGap) {
 
   function collect(from) {
     if (selected.length === SURVEYS_PER_SHIFT) {
+      if (!validGateSequence(selected)) return;
       const counts = splitCounts(selected);
       const key = counts.join(',');
       if (!choices.has(key)) choices.set(key, { counts, flights: selected.slice() });
@@ -79,7 +92,7 @@ function candidateSelections(shift, minimumGap) {
 
 function solve(shiftIds, minimumGap, locked = new Map()) {
   const shifts = shiftIds.map(id => shiftById.get(id)).sort((left, right) => bounds(left)[0] - bounds(right)[0]);
-  if (!hasEnoughRest(shifts)) return null;
+  if (!shifts.every(isAvailable) || !hasEnoughRest(shifts)) return null;
 
   const options = shifts.map(shift => {
     const fixed = locked.get(shift.id);
@@ -133,11 +146,12 @@ export function clock(minutes) {
 const csvCell = value => '"' + String(value).replaceAll('"', '""') + '"';
 
 export function scheduleCsv(plan) {
-  const rows = [['shift_date', 'shift_start', 'shift_end', 'departure', 'flight', 'carrier', 'destination', 'route']];
+  const rows = [['shift_date', 'shift_start', 'shift_end', 'departure', 'flight', 'carrier',
+    'destination', 'route', 'schengen_area', 'gate_area']];
   for (const { shift, flights } of plan.assignments) {
     for (const flight of flights) {
       rows.push([shift.date, clock(shift.start), clock(shift.end), clock(flight.departure),
-        flight.id, flight.carrier, flight.destination, flight.route]);
+        flight.id, flight.carrier, flight.destination, flight.route, flight.schengenArea, flight.gateArea]);
     }
   }
   return rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';

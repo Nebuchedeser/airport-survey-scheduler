@@ -1,14 +1,20 @@
 # Airport Survey Scheduler
 
-A portfolio demo for planning airport survey fieldwork. The scheduler chooses 18 flights across three six-hour interviewer shifts, satisfies separate route and carrier quotas, and checks spacing and time between shifts. The browser runs on fictional schedules, carriers, and destinations.
+A portfolio demo for planning airport survey fieldwork. It chooses 18 flights across three six-hour interviewer shifts, satisfies traffic-group and carrier quotas, and checks blocked dates, spacing, rest between shifts, and how satellite departures are grouped. The browser uses fictional schedules, carriers, and destinations.
 
 [Open the live demo](https://nebuchedeser.github.io/airport-survey-scheduler/)
 
 ## Try it
 
 1. Select the middle shift and replace it with **Fri, 15 Jan**. The app keeps the other two shifts' flight assignments and validates the new plan against the same quotas.
-2. Try replacing a shift with **Mon, 18 Jan**. The demo has only five eligible departures that day, so the existing plan stays active.
-3. Use **Download CSV** to export the current schedule. Rebuild with a different minimum gap to see whether the same dates can still satisfy the constraints.
+2. Try **Mon, 18 Jan**, which has only five eligible departures, or **Tue, 19 Jan**, which is blocked for fieldwork. The existing plan stays active in both cases.
+3. Use **Download CSV** to export the current schedule, including each flight’s traffic and gate areas. Rebuild with a different minimum gap to see whether the same dates can still satisfy the constraints.
+
+## Workbook workflow
+
+The Python project preflights an Excel flight schedule for flight eligibility, quota totals, available dates, and blocked dates. It optimizes shift dates and start times, then samples flights with a greedy heuristic or an OR-Tools CP-SAT solver. It validates the saved sample, writes a separate Excel workbook with shift drivers and sample marks, and reports quota deviations and rule violations.
+
+The browser demo implements a small version of that planning problem with three predefined shift windows. It checks exact Domestic/International × Schengen group totals and carrier counts. It keeps satellite flights in runs of at least two, with at least two main-terminal flights between runs. Its gap settings apply to the fictional roster. The workbook project supports multiple presets and documents solver fallbacks and quota tolerances.
 
 ## How it works
 

@@ -48,8 +48,8 @@ function renderShift() {
     return `<tr>
       <td><time datetime="${clock(flight.departure)}">${clock(flight.departure)}</time></td>
       <td>${flight.id}</td>
-      <td>${flight.destination}</td>
-      <td>${flight.route}</td>
+      <td>${flight.destination}<small class="table-detail${flight.gateArea === 'Satellite' ? ' satellite' : ''}">${flight.gateArea}</small></td>
+      <td>${flight.route}<small class="table-detail">${flight.schengenArea}</small></td>
       <td>${gap}</td>
     </tr>`;
   }).join('');
@@ -76,11 +76,13 @@ function renderValidation() {
   const { validation, minimumGap } = plan;
   const checks = [
     [validation.coverage, `${plan.assignments.length} shifts · ${SURVEYS_PER_SHIFT} flights each`],
+    [validation.calendar, 'Blocked dates excluded'],
     [validation.eligibility, 'All flights eligible and within shift'],
     [validation.spacing, `${minimumGap}-minute minimum gap`],
     [validation.rest, `At least ${MINIMUM_REST_HOURS} hours between shifts`],
+    [validation.satellite, 'No isolated satellite flights or single terminal flights between satellite groups'],
   ];
-  const routes = validation.quotas.filter(quota => quota.field === 'route');
+  const groups = validation.quotas.filter(quota => quota.field === 'trafficGroup');
   const carriers = validation.quotas.filter(quota => quota.field === 'carrier');
   const meters = quotas => quotas.map(({ label, actual, target }) =>
     `<div class="quota"><span>${label}</span><strong>${actual} / ${target}</strong>
@@ -89,7 +91,7 @@ function renderValidation() {
   verified.textContent = checks.every(([pass]) => pass) && validation.quotaTargets ? 'Passed' : 'Review';
   results.innerHTML = `
     <ul class="checks">${checks.map(([pass, label]) => `<li><span aria-hidden="true">${pass ? '✓' : '!'}</span>${label}</li>`).join('')}</ul>
-    <div class="quota-group"><h3>Route quotas</h3>${meters(routes)}</div>
+    <div class="quota-group"><h3>Traffic-group quotas</h3>${meters(groups)}</div>
     <div class="quota-group"><h3>Carrier quotas</h3>${meters(carriers)}</div>`;
 }
 
@@ -99,7 +101,10 @@ function render() {
   renderValidation();
   const inUse = new Set(plan.assignments.map(({ shift }) => shift.id));
   replacementInput.innerHTML = SHIFTS.filter(shift => !inUse.has(shift.id) && shift.id !== activeShift)
-    .map(shift => `<option value="${shift.id}">${displayDate(shift)} · ${hours(shift)}${shift.scenario === 'limited' ? ' · limited' : ''}</option>`).join('');
+    .map(shift => {
+      const restriction = { limited: ' · limited', blocked: ' · blocked' }[shift.scenario] ?? '';
+      return `<option value="${shift.id}">${displayDate(shift)} · ${hours(shift)}${restriction}</option>`;
+    }).join('');
   gapInput.value = String(plan.minimumGap);
   download.disabled = false;
 }
@@ -117,12 +122,16 @@ document.querySelector('#replace-form').addEventListener('submit', event => {
   event.preventDefault();
   const nextId = replacementInput.value;
   const chosen = SHIFTS.find(shift => shift.id === nextId);
+  if (chosen.scenario === 'blocked') {
+    showNote(replacementNote, `${displayDate(chosen)} is blocked for fieldwork. Your current schedule is still active.`, true);
+    return;
+  }
   const result = replaceShift(plan, activeShift, nextId);
   if (!result) {
     const eligible = eligibleCount(nextId);
     const reason = eligible < SURVEYS_PER_SHIFT
       ? `Only ${eligible} eligible flights on ${displayDate(chosen)}. The shift needs ${SURVEYS_PER_SHIFT}.`
-      : `${displayDate(chosen)} cannot meet the current spacing, rest, and quota rules with the other shifts locked.`;
+      : `${displayDate(chosen)} cannot meet the current validation rules with the other shifts locked.`;
     showNote(replacementNote, `${reason} Your current schedule is still active.`, true);
     return;
   }
