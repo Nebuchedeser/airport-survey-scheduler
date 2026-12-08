@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#122a25">
+  <meta name="description" content="An interactive airport fieldwork scheduling demo using synthetic flights.">
+  <title>Airport Survey Scheduler · Nikitas Valtadoros</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header class="site-header frame">
+    <nav aria-label="Portfolio links">
+      <a class="wordmark" href="https://github.com/Nebuchedeser">Nikitas Valtadoros</a>
+      <a href="https://github.com/Nebuchedeser/airport-survey-scheduler">View source <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+
+  <main class="frame">
+    <section class="hero" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow"><span aria-hidden="true"></span> Synthetic flight data</p>
+        <h1 id="page-title">Airport Survey<br class="desktop-break"> Scheduler</h1>
+      </div>
+      <p class="hero-copy">Build a fieldwork schedule against route and carrier quotas. Replace one shift and see which assignments are preserved.</p>
+    </section>
+
+    <section class="workspace" aria-label="Schedule and validation">
+      <div class="schedule panel">
+        <div class="section-head">
+          <div>
+            <h2>Fieldwork schedule</h2>
+            <p>January 2027 · airport local time</p>
+          </div>
+          <button type="button" class="button button-outline" id="download" disabled>Download CSV <span aria-hidden="true">↓</span></button>
+        </div>
+        <div class="schedule-days" id="schedule-days" role="group" aria-label="Select a scheduled shift"></div>
+        <div class="shift-detail" id="shift-detail" aria-labelledby="shift-title"></div>
+        <div class="controls">
+          <form id="replace-form">
+            <label for="replacement">Replace the selected shift</label>
+            <div class="control-group">
+              <select id="replacement" name="replacement"></select>
+              <button type="submit" class="button button-primary">Replace shift</button>
+            </div>
+          </form>
+          <p id="replacement-note" class="feedback" role="status">The other shifts keep their assigned flights.</p>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <section class="panel constraints" aria-labelledby="rules-title">
+          <h2 id="rules-title">Schedule rules</h2>
+          <form id="rebuild-form">
+            <label for="gap">Minimum departure gap</label>
+            <div class="control-group">
+              <select name="gap" id="gap">
+                <option value="30">30 min</option>
+                <option value="45">45 min</option>
+                <option value="60">60 min</option>
+              </select>
+              <button type="submit" class="button button-outline">Rebuild</button>
+            </div>
+          </form>
+          <p id="rebuild-note" class="feedback" role="status">6 flights per 6-hour shift. At least 11 hours between shifts.</p>
+        </section>
+        <section class="panel validation" aria-labelledby="validation-title">
+          <div class="section-head">
+            <h2 id="validation-title">Plan validation</h2>
+            <span class="verified" id="verified"></span>
+          </div>
+          <div id="validation-results"></div>
+        </section>
+      </aside>
+    </section>
+    <noscript><p class="feedback warning">Enable JavaScript to run the scheduler.</p></noscript>
+  </main>
+</body>
+</html>
